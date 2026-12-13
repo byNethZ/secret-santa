@@ -6,7 +6,12 @@ const container = document.getElementById('wishlists');
 function escapeHtml(value) {
   const div = document.createElement('div');
   div.textContent = value ?? '';
-  return div.innerHTML;
+  // The textContent -> innerHTML round-trip only escapes &, <, > for
+  // text-node context; it does not escape quotes. This function is also
+  // used to interpolate values into HTML attributes (e.g. href="..."), so
+  // quotes must be escaped too, or an attacker-supplied link containing a
+  // double quote could break out of the attribute and inject markup/events.
+  return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 function renderItem(item) {
