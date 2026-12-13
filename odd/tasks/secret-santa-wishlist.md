@@ -19,12 +19,27 @@ Branch: feat/secret-santa-wishlist. Delivery strategy: ask-on-risk. Test runner:
 - [x] T3 — Netlify Functions: `create-wishlist.js`, `update-wishlist.js` (bcrypt hash/compare, validation, Firebase Admin SDK writes). Route: inline. S4,S5.
 - [x] T4 — Static site: `index.html` (public list view, S1), `create.html` + `js/create.js` (S4), `edit.html` + `js/edit.js` (S4), shared `js/firebase-config.js` + `css/style.css`. Route: inline. S1,S4,S6.
 - [x] T5 — README with exact Firebase/Netlify setup & deploy steps (service account, env vars, firestore rules deploy, netlify env vars). Route: inline. S2,S3.
-- [x] T6 — Structural/manual verification pass (rules logic, function validation, PIN flow trace) given Risk item 2 (security). Route: inline self-check; independent verifier if available.
+- [x] T6 — Structural/manual verification: `node --check` on all JS, unit tests for `_validate.js` boundaries, bcrypt hash/compare flow test, researched and fixed a real Netlify+firebase-admin+esbuild `.wasm` bundling failure (farmhash-modern) before it could break deploys. Route: inline self-check + native RDD review (see below).
 
-Risk: item 2 (security: PIN protection, credentials/service-account handling, Firestore permission rules) — applies to T2, T3. Verification trigger fires: independent check required after implementation.
+Risk: item 2 (security: PIN protection, credentials/service-account handling, Firestore permission rules) — applies to T2, T3. Verification trigger fired.
+
+## Verification
+
+- `node --check` (CJS) on all `netlify/functions/*.js`, and `node --input-type=module --check` on all `public/js/*.js`: all pass.
+- Inline unit checks (ad hoc `node -e`, not committed as files) for `_validate.js` (name/pin/items boundaries, URL scheme rejection, sanitize trimming) and for the bcrypt hash/compare round trip (correct PIN matches, wrong PIN rejected, non-hash input does not throw): all pass.
+- Native RDD review (lineage `review-48c5e959c3d29152`, medium tier, lenses risk/resilience/readability/reliability) found one real BLOCKER: `public/js/app.js` `escapeHtml` did not escape quotes, so a wishlist item `link` could break out of the `href="..."` attribute (stored XSS, reachable via the public create-wishlist flow). Fixed in commit `9e958c6`; refuter corroborated the finding, targeted validator confirmed the fix closes it with no regression. Review acknowledged/approved (authority burned). Three other BLOCKER/CRITICAL findings (missing alerting on secret failure, `@google-cloud/firestore` as an optional npm dependency, zero automated tests) were refuted by the refuter as out-of-domain/no-baseline-regression and left as non-blocking follow-ups below.
+
+## Known follow-ups (non-blocking, from native review)
+
+- No rate limiting on PIN attempts (`update-wishlist.js`); documented as an accepted limitation in README.md.
+- PIN length/regex rule duplicated across `_validate.js`, `create.js`, `edit.js`, `create.html`, `edit.html` instead of one source of truth.
+- Request-plumbing boilerplate (method check, JSON parse, Admin SDK init) duplicated between `create-wishlist.js` and `update-wishlist.js`.
+- No automated test suite (acceptable for this scope per the task header; `_validate.js` is unit-test-ready if that changes).
 
 ## Log
 
 - L1 (user, verbatim): "Crea un pequeño sitio web que permita guardar una lista de deseos y ver la lista de deseos de otras personas. El sitio se desplegará en Netlify y la base de datos será con Firestore."
 - L2: Clarification asked: identification mechanism for editing own list. User chose "Nombre + código de acceso" (name + access PIN), not plain honor-system name-only, not a secret link.
 - L3: Design decision — a pure client+Firestore app cannot make "name+PIN" real protection using Firestore Security Rules alone (any publicly-readable field used for verification is trivially copyable by an attacker who already reads the public document). Chosen architecture: public `wishlists/{id}` collection (client-read only, no client writes) + private `wishlist_auth/{id}` collection (pinHash, fully inaccessible to clients) + two Netlify Functions using firebase-admin to perform the actual bcrypt-verified writes. This keeps the site "pequeño" while making the PIN protection real rather than cosmetic.
+- L4: Deploy-risk research — `firebase-admin` → `@google-cloud/firestore` → `farmhash-modern` loads a `.wasm` file at runtime via `fs.readFileSync(path.join(__dirname, ...))`. Netlify's esbuild bundler is documented (firebase/firebase-admin-node#2542) to not reliably carry that asset along. Fixed proactively by not setting `node_bundler = "esbuild"` in `netlify.toml` (default `zisi` bundler zips node_modules as-is).
+- L5: Native RDD review ran on the first work-unit commit (medium tier, 4 lenses). One real BLOCKER (attribute-breakout stored XSS via unescaped quotes in `escapeHtml`) was corroborated and fixed in a second commit; review then approved and was acknowledged. See `## Verification` for full detail and non-blocking follow-ups.
