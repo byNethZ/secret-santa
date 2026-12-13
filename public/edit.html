@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Editar mi lista — Amigo Secreto</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header>
+    <h1>🎄 Amigo Secreto</h1>
+    <p>Edita tu lista de deseos.</p>
+    <nav>
+      <a href="/index.html">Ver listas</a>
+      <a href="/create.html">Crear mi lista</a>
+      <a href="/edit.html">Editar mi lista</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="search-step">
+      <h2>Busca tu lista</h2>
+      <form id="search-form">
+        <label>
+          Tu nombre
+          <input type="text" name="name" maxlength="80" required />
+        </label>
+        <button type="submit" class="primary">Buscar mi lista</button>
+      </form>
+      <div id="search-feedback"></div>
+    </section>
+
+    <section id="matches-step" hidden>
+      <h2>Encontramos varias listas con ese nombre</h2>
+      <p>Elige la tuya:</p>
+      <ul id="matches" class="match-list"></ul>
+    </section>
+
+    <section id="edit-step" hidden>
+      <h2>Tu lista</h2>
+      <form id="edit-form">
+        <label>
+          Tu nombre
+          <input type="text" name="name" maxlength="80" required />
+        </label>
+
+        <label>
+          Código de acceso
+          <small class="hint">El mismo que usaste al crear la lista.</small>
+          <input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,10}" minlength="4" maxlength="10" required />
+        </label>
+
+        <h2>Tus deseos</h2>
+        <div id="items"></div>
+        <button type="button" class="ghost" id="add-item">+ Agregar deseo</button>
+
+        <div id="edit-feedback"></div>
+
+        <button type="submit" class="primary">Guardar cambios</button>
+      </form>
+    </section>
+  </main>
+
+  <footer>Hecho con 🎁 para el amigo secreto.</footer>
+
+  <template id="item-template">
+    <div class="item-row">
+      <label>
+        Deseo
+        <input type="text" class="item-title" maxlength="200" required />
+      </label>
+      <label>
+        Enlace (opcional)
+        <input type="url" class="item-link" placeholder="https://..." />
+      </label>
+      <label>
+        Nota (opcional)
+        <textarea class="item-note" maxlength="500"></textarea>
+      </label>
+      <button type="button" class="ghost remove-item">Quitar</button>
+    </div>
+  </template>
+
+  <script type="module" src="/js/edit.js"></script>
+</body>
+</html>

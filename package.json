@@ -1,0 +1,13 @@
+{
+  "name": "santa-secreto",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Secret Santa wishlist site: save your own wishlist and browse everyone else's.",
+  "scripts": {
+    "dev": "netlify dev"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "firebase-admin": "^12.1.1"
+  }
+}

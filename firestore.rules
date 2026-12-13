@@ -1,0 +1,22 @@
+rules_version = '2';
+
+// Security model (see odd/tasks/secret-santa-wishlist.md, S5):
+// - `wishlists` holds the public data (name + items) that everyone may read,
+//   so people can browse each other's lists. Nobody writes it directly: all
+//   writes go through Netlify Functions using the Firebase Admin SDK, which
+//   verify the access PIN server-side before writing.
+// - `wishlist_auth` holds only the bcrypt hash of each person's PIN and is
+//   fully inaccessible to clients. Only the Admin SDK (which bypasses these
+//   rules) can read or write it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /wishlists/{wishlistId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /wishlist_auth/{wishlistId} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,16 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+
+# No custom [functions] node_bundler here on purpose: firebase-admin pulls in
+# @google-cloud/firestore -> farmhash-modern, which loads a .wasm file at
+# runtime via `fs.readFileSync(path.join(__dirname, ...))`. esbuild's
+# bundling/tree-shaking does not reliably carry that non-JS asset along
+# (see https://github.com/firebase/firebase-admin-node/issues/2542). The
+# default bundler (zisi) zips node_modules as-is, so the .wasm file stays
+# right next to the code that reads it.
